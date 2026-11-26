@@ -129,11 +129,16 @@ mise use -g \
   terraform@1.16 \
   flux2@2 \
   sops@3.13 \
-  "github:home-operations/flate@0.6"
+  "github:home-operations/flate@0.8.0"
 # flux2: GitOps CLI (mise's flux2, the Flux v2 release line).
 # sops: secret encryption; 3.13 is the minor boundary (sops is pre-4.0).
 # flate: not in the mise registry — the GitHub backend verifies the release
-# checksum. Kept at the 0.x minor boundary like the other 0.x tools.
+# checksum. Normally kept at the 0.x minor boundary like the other 0.x tools;
+# exact-pinned to 0.8.0 because it is the first release built with Go 1.27.4,
+# which clears GO-2026-6859 (0.6.5 was built with Go 1.27.0). It cannot float
+# at "0.8" yet: while 0.8.0 is inside the 14-day window, "@0.8" resolves to
+# nothing and fails this install step outright rather than lagging behind it
+# (verified 2026-11-25). Relax to "0.8" on 2026-12-03, when the gate admits it.
 # uv: 0.13.4 fixed GHSA-hq85-5cpj-mr62 (the eMudhra CA in uv's vendored
 # trust store); 0.13.5 is the gate-compliant release today. uv 0.13 defaults
 # to Python 3.15 when nothing is pinned; this toolchain pins 3.14 explicitly.
