@@ -129,16 +129,15 @@ mise use -g \
   terraform@1.16 \
   flux2@2 \
   sops@3.13 \
-  "github:home-operations/flate@0.8.0"
+  "github:home-operations/flate@0.8"
 # flux2: GitOps CLI (mise's flux2, the Flux v2 release line).
 # sops: secret encryption; 3.13 is the minor boundary (sops is pre-4.0).
 # flate: not in the mise registry — the GitHub backend verifies the release
-# checksum. Normally kept at the 0.x minor boundary like the other 0.x tools;
-# exact-pinned to 0.8.0 because it is the first release built with Go 1.27.4,
-# which clears GO-2026-6859 (0.6.5 was built with Go 1.27.0). It cannot float
-# at "0.8" yet: while 0.8.0 is inside the 14-day window, "@0.8" resolves to
-# nothing and fails this install step outright rather than lagging behind it
-# (verified 2026-11-25). Relax to "0.8" on 2026-12-03, when the gate admits it.
+# checksum. Kept at the 0.x minor boundary like the other 0.x tools. It was
+# exact-pinned to 0.8.0 from 2026-11-25 (the Go 1.27.4 rebuild for
+# GO-2026-6859) because "@0.8" resolved to nothing while 0.8.0 sat inside the
+# window; relaxed back to "0.8" on 2026-12-22, its gate date having passed on
+# 2026-12-03.
 # uv: 0.13.4 fixed GHSA-hq85-5cpj-mr62 (the eMudhra CA in uv's vendored
 # trust store); 0.13.5 is the gate-compliant release today. uv 0.13 defaults
 # to Python 3.15 when nothing is pinned; this toolchain pins 3.14 explicitly.
@@ -152,7 +151,11 @@ mise use -g \
 # Don't lower this without re-checking both. The Ubuntu 24.04 apt build
 # (0.9.x) is far too old.
 # lazygit/ripgrep/fd/fzf: LazyVim's picker + git integration (no version
-# floor). tree-sitter: nvim-treesitter parser compilation needs >= 0.26.1 and
+# floor). fzf is exact-pinned at 0.76.0 as of 2026-12-22: it is the first
+# release built with Go 1.27.5, which fixes the GO-2026-7037/7038/7039/7049/
+# 7051/7052 net/http class for it (0.74.5 shipped Go 1.27.2) — see SECURITY.md.
+# It cannot float at "0.76" until 0.76.0 clears the 14-day gate on 2026-12-28;
+# relax it back that day. tree-sitter: nvim-treesitter parser compilation needs >= 0.26.1 and
 # the official binary (not npm), plus a C compiler — gcc via dnf on the VM,
 # gcc/make already in the devcontainers base image.
 mise use -g \
@@ -160,7 +163,7 @@ mise use -g \
   lazygit@0.66 \
   ripgrep@15 \
   fd@10 \
-  fzf@0.74 \
+  fzf@0.76.0 \
   tree-sitter@0.27
 
 # Keep mise's npm backend on npm (the default). It ships with the node mise

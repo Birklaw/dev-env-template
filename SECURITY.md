@@ -42,6 +42,10 @@ window.
 | 2026-11-25 | Flux `2.10.0` -> `2.10.1` | `mise upgrade --minimum-release-age 0s flux2` | Rebuilt with Go 1.27.4 for GO-2026-6859. The CI runner installs fresh from the floating `flux2@2` pin, so it stays on the Go 1.27.3 build until the gate opens; that window is carried as a dated line in the scan baseline. | 2026-12-04 | installed via one-shot |
 | 2026-11-25 | flate `0.6.5` -> `0.8.0` | exact pin `github:home-operations/flate@0.8.0` | 0.8.0 is the first release built with Go 1.27.4 (GO-2026-6859); 0.6.5 shipped Go 1.27.0. Not a gate override by choice — exact pins bypass `minimum_release_age` by design — and it is also the only working form: `@0.8` is unresolvable while 0.8.0 is inside the window. | 2026-12-03 | installed; relax to `0.8` on 2026-12-03 |
 
+| 2026-12-22 | fzf `0.74.5` -> `0.76.0` | exact pin `fzf@0.76.0`, plus `mise use --minimum-release-age 0s` for the install | 0.76.0 is the first release built with Go 1.27.5, clearing the six 2026-12-08 `net/http` advisories for fzf (0.74.5 shipped Go 1.27.2). Exact-pinned for the same reason as flate: `@0.76` resolves to nothing while 0.76.0 sits inside the window. | 2026-12-28 | installed; relax to `0.76` on 2026-12-28 |
+| 2026-12-22 | kubectl `1.37.2` -> `1.37.4` | `mise upgrade --minimum-release-age 0s kubectl` | Rebuilt with Go 1.26.11 — **not** a fix for the 2026-12-08 advisories (that needs 1.26.12). Taken because the floating `kubectl@1.37` pin puts the CI runner on it on 2026-12-23 anyway, and the baseline has to name the build the gate will actually see. | 2026-12-23 | installed via one-shot |
+| 2026-12-22 | flate `0.8.0` -> `0.8.2` | none; pin relaxed | The 2026-11-25 exact pin was for the Go 1.27.4 rebuild; relaxed to `0.8` once its 2026-12-03 gate date had passed, and a fresh install now resolves 0.8.2 (still Go 1.27.4, so no key change). | already eligible | installed; pin relaxed in `setup-mise.sh` |
+
 Notes:
 
 - The Python and kubectl/Flux one-shot installs are not downgraded by later
@@ -94,29 +98,32 @@ Added on 2026-11-05/06:
 These are known and not blocked on a decision. Review them at the next monthly
 security pass.
 
-- **Go tools without a fixed release.** After the 2026-11-25 rebuilds
-  (`helm 4.3.2`, `flux 2.10.1`, `flate 0.8.0` — all built with Go 1.27.4) the
-  only gated tool still below the GO-2026-6859 fix threshold is `fzf 0.74.5`
-  (Go 1.27.2): no 1.27.4 build exists upstream — its newest release, 0.75.0,
-  ships Go 1.27.3, which fixes GO-2026-6809 but not 6859. It is carried as an
-  accepted line in the scan baseline.
-  GO-2026-6859 is a `net/http` `MaxBytesReader` header race (panic, CWE-362,
-  CVSS 5.9, EPSS 0.48%, not in KEV). It requires the tool to *host* an HTTP/1
-  server that reads a request body concurrently with writing a response
-  header. These are interactive CLIs: `helm` links `MaxBytesReader` but no
-  `net/http` server path at all, and `k9s`, `fzf` and `flate` link neither, so
-  reachability is not established for any of them. The GO-2026-6809 mitigation
-  still stands for that advisory: neither the Fedora 44 bundle nor the Ubuntu
-  24.04 devcontainer base image trusts `emSign ECC Root CA - G3`, the root
-  named in the uv advisory, so the specific chain is not trusted here. Keep
-  `ca-certificates` current and upgrade each tool when upstream rebuilds.
-- **The Go 1.26 branch is under-reported by the gate.** `k9s 0.51.0`
-  (Go 1.26.1), `sops 3.13.3` (Go 1.26.5), `kubectl 1.37.2` and
-  `terraform 1.16.7` (Go 1.26.10) and `lazygit 0.66.2` (Go 1.26.9) are built
-  below GO-2026-6859's fix on that branch, 1.26.11. The vuln DB index carries
-  only the 1.27.4 fix for this ID, so the scan reports them as non-gating
-  `unevaluated` entries rather than findings. They are affected and the gate
-  does not say so; check each for a 1.26.11 rebuild at the next monthly pass.
+- **Go tools without a fixed release — second round.** The 2026-12-08 Go
+  release (1.27.5 / 1.26.12) fixes six `net/http` advisories: GO-2026-7037,
+  -7038, -7039, -7049, -7051 and -7052 (allocation and CPU exhaustion in media
+  type parsing, IDNA, `ReverseProxy` trailers and proxy connection pooling). As
+  of 2026-12-22 **no upstream release carries the fix** for `helm` (4.3.3,
+  Go 1.27.4), `flux2` (2.10.2, Go 1.27.4), `flate` (0.8.2, Go 1.27.4),
+  `lazygit` (0.68.0, Go 1.27.4), `kubectl` (1.37.4, Go 1.26.11), `terraform`
+  (1.16.7, Go 1.26.10), `k9s` (0.51.0, Go 1.26.1) or `sops` (3.13.3,
+  Go 1.26.5) — each newest release read with `go version -m`, and `helm 4.3.3`,
+  `flate 0.8.2`, `k9s 0.60.0` and `terraform 1.17.3` predate the Go release
+  outright, so they cannot carry it at all. `fzf` is the exception and was
+  bumped to 0.76.0 (Go 1.27.5) on 2026-12-22, which also closes the
+  GO-2026-6859 round that opened this work.
+  Reachability rests on the same argument as that round: every one of the six
+  is a *server*-side `net/http` pattern, and these are interactive CLIs, not
+  servers. Expect the baseline keys to shift as upstream patches land; refresh
+  them at the next monthly pass, or sooner if a rebuild appears.
+- **The 1.26 branch is only partly gated.** The vuln DB index carries a 1.26.12
+  fix for GO-2026-7051/-7052, so those two do gate on the 1.26-built tools; for
+  GO-2026-7037/-7038/-7039/-7049 it carries only the 1.27.5 fix, so a 1.26
+  build surfaces as a non-gating `unevaluated` entry. Same under-reporting
+  shape as the GO-2026-6859 round: affected, and the gate does not say so.
+- **The GO-2026-6809 mitigation still stands for that advisory:** neither the
+  Fedora 44 bundle nor the Ubuntu 24.04 devcontainer base image trusts
+  `emSign ECC Root CA - G3`, the root named in the uv advisory, so that chain
+  is not trusted here. Keep `ca-certificates` current.
 - **Go transitive dependencies.** The same binaries bundle older `x/net`,
   `x/crypto`, `go-jose`, and (in Flux 2.8.x) Helm/go-git/containerd modules
   with module-level OSV hits. Reachability is not established. Flux 2.10.0,
@@ -176,11 +183,28 @@ fzf 0.74.5    -> go1.27.2 (no 1.27.4 build exists)
 go version    -> go1.27.3
 ```
 
-The host `go` stays at 1.27.3 for now: 1.27.4 carries an open cgo regression
-(valid `LDFLAGS` rejected — golang/go#83307, #83136), and nothing in this
-repository compiles cgo, so there is no reason to take it early. The CI runner
-resolves 1.27.4 from the floating `go@1.27` pin (eligible 2026-11-24) either
-way, and only ever uses it to read build metadata.
+The host `go` stays at 1.27.3. Nothing in this repository compiles cgo, so the
+open `LDFLAGS` regression is inert here (golang/go#83307, still open and
+milestoned Go 1.28; its narrower #83136 — Rust static libraries — was fixed in
+1.27.5), and the host compiles no Go either: the toolchain is used to read
+build metadata. The CI runner resolves the floating `go@1.27` pin, which on
+2026-12-22 is still 1.27.4, with 1.27.5 becoming eligible as its 14-day window
+closes the same day.
+
+Checked on 2026-12-22 for the six `net/http` advisories fixed in Go 1.27.5 /
+1.26.12 — build versions from `go version -m`, which is what the scan gates on:
+
+```text
+fzf 0.76.0        -> go1.27.5   (the only tool on a fixed build)
+helm 4.3.3        -> go1.27.4
+flux 2.10.1       -> go1.27.4   (2.10.2 is also Go 1.27.4; CI takes it 2026-12-24)
+flate 0.8.2       -> go1.27.4
+kubectl 1.37.4    -> go1.26.11
+terraform 1.16.7  -> go1.26.10
+k9s 0.51.0        -> go1.26.1
+sops 3.13.3       -> go1.26.5
+lazygit 0.66.2    -> go1.26.9
+```
 
 ## Scan baseline
 
@@ -222,15 +246,33 @@ stdlib|go1.26.5|GO-2026-6610
 stdlib|go1.26.5|GO-2026-6611
 stdlib|go1.26.5|GO-2026-6612
 stdlib|go1.26.5|GO-2026-6617
-stdlib|go1.27.2|GO-2026-6809
-# GO-2026-6859 (net/http MaxBytesReader header race); fix threshold 1.26.11 / 1.27.4.
-# fzf 0.74.5 (Go 1.27.2) — no 1.27.4 build exists upstream (0.75.0 ships
-# Go 1.27.3, which fixes GO-2026-6809 only).
-stdlib|go1.27.2|GO-2026-6859
-# flux2 2.10.0 (Go 1.27.3) — the CI runner installs from the floating pin and
-# cannot take 2.10.1 before its gate opens on 2026-12-04. Remove this line after
-# that scheduled run; on a host already upgraded to 2.10.1 it reads as STALE.
-stdlib|go1.27.3|GO-2026-6859
+# GO-2026-6859 is cleared: `fzf 0.76.0` ships Go 1.27.5, and 0.75.0's Go
+# 1.27.3 had already cleared GO-2026-6809, so no 1.27.2 build remains.
+#
+# The 2026-12-08 Go release fixes six net/http advisories (GO-2026-7037,
+# -7038, -7039, -7049, -7051, -7052). No upstream release below carries the fix
+# yet, so the build versions actually in use are listed. Verified 2026-12-22 by
+# reading each tool's newest release with `go version -m`: fzf 0.76.0 is the
+# only tool on a fixed build. Tool -> build version:
+#   k9s 0.51.0 -> 1.26.1       sops 3.13.3 -> 1.26.5
+#   lazygit 0.66.2 -> 1.26.9   terraform 1.16.7 -> 1.26.10
+#   kubectl 1.37.4 -> 1.26.11  helm 4.3.3 / flux2 / flate 0.8.2 -> 1.27.4
+stdlib|go1.26.1|GO-2026-7051
+stdlib|go1.26.1|GO-2026-7052
+stdlib|go1.26.5|GO-2026-7051
+stdlib|go1.26.5|GO-2026-7052
+stdlib|go1.26.9|GO-2026-7051
+stdlib|go1.26.9|GO-2026-7052
+stdlib|go1.26.10|GO-2026-7051
+stdlib|go1.26.10|GO-2026-7052
+stdlib|go1.26.11|GO-2026-7051
+stdlib|go1.26.11|GO-2026-7052
+stdlib|go1.27.4|GO-2026-7037
+stdlib|go1.27.4|GO-2026-7038
+stdlib|go1.27.4|GO-2026-7039
+stdlib|go1.27.4|GO-2026-7049
+stdlib|go1.27.4|GO-2026-7051
+stdlib|go1.27.4|GO-2026-7052
 -->
 
 ## Recurring checks
