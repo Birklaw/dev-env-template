@@ -297,8 +297,8 @@ finding. A failed Go vuln index fetch or a missing `stdlib` entry fails the
 run (exit 2) rather than reporting green; advisories the index cannot place on
 the build's branch are printed as `UNEVALUATED` and are report-only.
 
-`.github/workflows/security-scan.yml` runs the scan on the 1st and 15th; it
-fails only on a finding that is not in the baseline below, so the accepted
+`.github/workflows/security-scan.yml` runs the scan on the 1st and 15th and on
+every pull request (required to merge); it fails only on a finding that is not in the baseline below, so the accepted
 upstream build versions keep the job green while a genuinely new hit fails it.
 It installs the pinned toolchain so floating pins resolve to real versions.
 Mason coverage is not available there (Mason is a host-side nvim install) and
