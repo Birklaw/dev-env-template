@@ -1,8 +1,8 @@
 name: tests
 
-# The scan runs twice a month, so it cannot gate a push. This job enforces the
-# branch's tests on every push and pull request: the SHA-only ref guard, the
-# atomic skill checkout, and the scan's fail-closed stdlib gate.
+# The scan now also runs on pull requests (security-scan.yml), but it installs
+# the whole toolchain; this job stays the fast push-time gate: the SHA-only ref
+# guard, the atomic skill checkout, and the scan's fail-closed stdlib gate.
 on:
   push:
   pull_request:
